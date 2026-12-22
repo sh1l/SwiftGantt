@@ -1,6 +1,6 @@
 # SwiftGantt
 
-Interactive Gantt charts for SwiftUI on iOS 17 and later. Display groups, milestones, progress and dependencies. Drag a task to reschedule it or pull a handle to change its duration.
+Interactive Gantt charts for SwiftUI on iOS 17 and later. Display groups, milestones, progress and dependencies. Drag a task to reschedule it or pull a handle to change its duration. The bar follows your finger and snaps to the nearest day on release.
 
 <p align="center">
   <img src="Media/schedule.png" width="30%" alt="App release schedule with tasks grouped by phase">
@@ -8,7 +8,7 @@ Interactive Gantt charts for SwiftUI on iOS 17 and later. Display groups, milest
   <img src="Media/navigation.png" width="30%" alt="Pinned dates and navigation title while scrolling">
 </p>
 
-[Watch the 14-second demo (MP4)](https://github.com/sh1l/SwiftGantt/releases/download/0.2.0/SwiftGantt.mp4) · [Watch row reordering (MP4)](https://github.com/sh1l/SwiftGantt/releases/download/0.2.0/TaskReorder.mp4) · [Browse the example](Example/App/Demo.swift)
+[Watch the timeline demo (MP4)](https://github.com/sh1l/SwiftGantt/releases/download/0.2.1/SwiftGantt.mp4) · [Watch row reordering (MP4)](https://github.com/sh1l/SwiftGantt/releases/download/0.2.1/TaskReorder.mp4) · [Browse the example](Example/App/Demo.swift)
 
 ## Installation
 
@@ -23,7 +23,7 @@ https://github.com/sh1l/SwiftGantt.git
 For a Swift package, add this entry to the package dependencies in `Package.swift`.
 
 ```swift
-.package(url: "https://github.com/sh1l/SwiftGantt.git", .upToNextMinor(from: "0.2.0"))
+.package(url: "https://github.com/sh1l/SwiftGantt.git", .upToNextMinor(from: "0.2.1"))
 ```
 
 Add the product to the dependencies of your iOS target.
@@ -91,7 +91,7 @@ The demo follows a mobile app from design through rollout. Editor controls and g
 
 ## Reordering tasks
 
-[Watch a full row move within and between groups (MP4)](https://github.com/sh1l/SwiftGantt/releases/download/0.2.0/TaskReorder.mp4)
+[Watch a full row move within and between groups (MP4)](https://github.com/sh1l/SwiftGantt/releases/download/0.2.1/TaskReorder.mp4)
 
 Attach `.onTaskReorder` directly to `GanttChart` to let people drag tasks by name. The row follows the finger, including the date and task bar. The callback receives the moved ID and a position relative to another task. Apply that change to your own data. A flat list can use the following approach.
 

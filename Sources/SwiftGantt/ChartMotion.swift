@@ -23,7 +23,7 @@ import UIKit
     if frame?(display.targetTimestamp) != true { stop() }
   }
 
-  func animate(reduced: Bool, update: @escaping (CGFloat) -> Void) {
+  func animate(reduced: Bool, duration: TimeInterval = 0.34, update: @escaping (CGFloat) -> Void) {
     stop()
     if reduced {
       update(1)
@@ -31,7 +31,7 @@ import UIKit
     }
     let begin = CACurrentMediaTime()
     start { now in
-      let t = min(1, max(0, (now - begin) / 0.34))
+      let t = min(1, max(0, (now - begin) / duration))
       update(t * t * (3 - 2 * t))
       return t < 1
     }

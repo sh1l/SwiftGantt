@@ -2,6 +2,7 @@ import SwiftUI
 
 struct GanttInteraction {
   var drag: Drag?
+  var settling: Drag?
   var reordering: TaskReorder?
   var selectedBar: String?
   var editEnded = ContinuousClock.Instant.now - .seconds(1)
@@ -13,7 +14,29 @@ struct GanttInteraction {
 struct Drag {
   let part: GanttRow.Edit
   let row: GanttRow
-  var delta = 0
+  // Keep the finger's exact displacement in calendar-day units. Only the
+  // date label, haptics and committed range need an integer number of days.
+  var displacement: CGFloat = 0
+  var delta: Int { Int(displacement.rounded()) }
+
+  mutating func update(dx: CGFloat, in viewport: GanttViewport) {
+    guard let range = row.range else { return }
+    let days = dx / viewport.scale
+    switch part {
+    case .move: displacement = days
+    case .start:
+      displacement = min(days, CGFloat(viewport.days(range.lowerBound, range.upperBound)))
+    case .end: displacement = max(days, -CGFloat(viewport.days(range.lowerBound, range.upperBound)))
+    }
+  }
+
+  func preview(in viewport: GanttViewport, centerY: CGFloat) -> CGRect? {
+    guard let range = row.range else { return nil }
+    return viewport.bar(
+      range, centerY: centerY,
+      startShift: part == .end ? 0 : displacement,
+      endShift: part == .start ? 0 : displacement)
+  }
 }
 
 extension GanttSurface {
@@ -23,7 +46,10 @@ extension GanttSurface {
   }
 
   func bar(_ row: GanttRow, _ y: CGFloat) -> CGRect? {
-    guard let range = span(row) else { return nil }
+    if let active = interaction.drag ?? interaction.settling, active.row.id == row.id {
+      return active.preview(in: view, centerY: y)
+    }
+    guard let range = row.range else { return nil }
     return view.bar(range, centerY: y)
   }
   private var handleReach: CGFloat { 38 / view.tableZoom }

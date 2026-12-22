@@ -21,6 +21,15 @@ final class GanttDemoUITests: XCTestCase {
       withVelocity: 100, thenHoldForDuration: 0.2)
     XCTAssertGreaterThan(bar.frame.width, initial.width)
 
+    let extended = bar.frame
+    let leading = bar.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5))
+      .withOffset(CGVector(dx: -8, dy: 0))
+    leading.press(
+      forDuration: 0.08, thenDragTo: leading.withOffset(CGVector(dx: initial.width / 2, dy: 0)),
+      withVelocity: 90, thenHoldForDuration: 0.2)
+    XCTAssertLessThan(bar.frame.width, extended.width)
+    XCTAssertEqual(bar.frame.maxX, extended.maxX, accuracy: 2)
+
     XCTAssertFalse(app.textFields.firstMatch.exists)
   }
 

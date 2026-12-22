@@ -170,6 +170,7 @@ struct TimelineScroll<Chart: View>: UIViewControllerRepresentable {
       case .changed:
         if editingTask { model.change(p.x - start.x, p.y) }
       case .ended, .cancelled, .failed:
+        if editingTask && gesture.state == .ended { model.change(p.x - start.x, p.y) }
         let empty = !editingTask && gesture === hold && hypot(p.x - start.x, p.y - start.y) < 6
         model.finish(empty ? start : nil, gesture.state != .ended)
         editingTask = false

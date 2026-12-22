@@ -80,9 +80,13 @@ struct GanttViewport {
     scale = next
   }
 
-  func bar(_ range: ClosedRange<Date>, centerY y: CGFloat) -> CGRect {
-    let x = nameWidth + CGFloat(days(origin, range.lowerBound)) * scale - offset.x
-    let width = CGFloat(days(range.lowerBound, range.upperBound) + 1) * scale
+  func bar(
+    _ range: ClosedRange<Date>, centerY y: CGFloat,
+    startShift: CGFloat = 0, endShift: CGFloat = 0
+  ) -> CGRect {
+    let x = nameWidth + (CGFloat(days(origin, range.lowerBound)) + startShift) * scale - offset.x
+    let width =
+      (CGFloat(days(range.lowerBound, range.upperBound) + 1) + endShift - startShift) * scale
     return CGRect(x: x + min(1, width / 5), y: y - 16, width: max(3, width - 2), height: 32)
   }
 

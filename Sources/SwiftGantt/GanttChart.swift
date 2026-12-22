@@ -78,6 +78,7 @@ struct GanttSurface: View {
   @State private var foldMotion = ChartMotion()
   @State private var columnMotion = ChartMotion()
   @State private var edgeScroll = ChartMotion()
+  @State private var snapMotion = ChartMotion()
   @ScaledMetric(relativeTo: .subheadline) var height: CGFloat = 54
   let dateColumn: CGFloat = 62
 
@@ -127,6 +128,8 @@ struct GanttSurface: View {
         offset: $view.offset, topInset: inset, zoom: view.tableZoom, extent: extent,
         resizing: { edit(at: $0, in: list, resize: true) != nil },
         begin: { point, resize in
+          snapMotion.stop()
+          interaction.settling = nil
           if !resize, reorder != nil, folding == nil, interaction.pinch == nil,
             point.x >= 0, point.x < view.nameWidth - view.offset.x,
             let i = view.row(at: point.y, height: height), list.indices.contains(i),
@@ -147,7 +150,7 @@ struct GanttSurface: View {
           if interaction.reordering != nil {
             interaction.reordering?.y = y
           } else {
-            interaction.drag?.delta = Int((dx / view.scale).rounded())
+            interaction.drag?.update(dx: dx, in: view)
           }
         },
         finish: { point, cancelled in
@@ -162,10 +165,9 @@ struct GanttSurface: View {
             if let drop = moving.drop(in: list, layout: view, height: height) {
               reorder?(moving.id, drop.placement)
             }
-          } else if let row = interaction.drag?.row, let range = span(row) {
-            if range.lowerBound != row.start || range.upperBound != row.end {
-              onMove?(row.id, range)
-            }
+          } else if let drag = interaction.drag, let range = span(drag.row) {
+            if range != drag.row.range { onMove?(drag.row.id, range) }
+            settle(drag)
           } else if let point {
             createEvent(at: point, in: list)
           }
@@ -211,6 +213,7 @@ struct GanttSurface: View {
       }
       .onDisappear {
         edgeScroll.stop()
+        snapMotion.stop()
         interaction = GanttInteraction()
         foldMotion.stop()
         columnMotion.stop()
@@ -238,6 +241,19 @@ struct GanttSurface: View {
         view.offset.y = min(
           view.offset.y,
           max(0, CGFloat(list.count) * height + view.header - size.height / view.tableZoom))
+      }
+    }
+  }
+
+  private func settle(_ drag: Drag) {
+    let remainder = CGFloat(drag.delta) - drag.displacement
+    guard !reduced, abs(remainder * view.scale * view.tableZoom) > 0.5 else { return }
+    interaction.settling = drag
+    snapMotion.animate(reduced: reduced, duration: 0.12) { progress in
+      if progress == 1 {
+        interaction.settling = nil
+      } else {
+        interaction.settling?.displacement = drag.displacement + remainder * progress
       }
     }
   }
