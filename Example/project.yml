@@ -1,0 +1,35 @@
+name: GanttDemo
+packages:
+  SwiftGantt:
+    path: ..
+targets:
+  GanttDemo:
+    type: application
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources: [App]
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: local.swiftgantt.demo
+      GENERATE_INFOPLIST_FILE: YES
+      INFOPLIST_KEY_UILaunchScreen_Generation: YES
+      INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+      SWIFT_VERSION: 6.0
+    dependencies:
+      - package: SwiftGantt
+  GanttDemoUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources: [UITests]
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: local.swiftgantt.demo.tests
+      GENERATE_INFOPLIST_FILE: YES
+    dependencies:
+      - target: GanttDemo
+schemes:
+  GanttDemo:
+    build:
+      targets:
+        GanttDemo: all
+    test:
+      targets: [GanttDemoUITests]
