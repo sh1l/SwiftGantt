@@ -9,7 +9,7 @@ struct TimelineScroll<Chart: View>: UIViewControllerRepresentable {
   let extent: CGSize
   let resizing: (CGPoint) -> Bool
   let begin: (CGPoint, Bool) -> Bool
-  let change: (CGFloat) -> Void
+  let change: (CGFloat, CGFloat) -> Void
   let finish: (CGPoint?, Bool) -> Void
   let scroll: () -> Void
   let magnify: (CGFloat?, UnitPoint) -> Void
@@ -25,7 +25,7 @@ struct TimelineScroll<Chart: View>: UIViewControllerRepresentable {
     private var model: TimelineScroll
     private var updating = false
     private var start = CGPoint.zero
-    private var editingBar = false
+    private var editingTask = false
     private var anchor = UnitPoint.center
     private lazy var pinch = UIPinchGestureRecognizer(
       target: self, action: #selector(zoomChart(_:)))
@@ -162,17 +162,17 @@ struct TimelineScroll<Chart: View>: UIViewControllerRepresentable {
       switch gesture.state {
       case .began:
         if gesture === hold { start = p }
-        editingBar = model.begin(start, gesture === resize)
-        if editingBar {
+        editingTask = model.begin(start, gesture === resize)
+        if editingTask {
           UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-          model.change(p.x - start.x)
+          model.change(p.x - start.x, p.y)
         }
       case .changed:
-        if editingBar { model.change(p.x - start.x) }
+        if editingTask { model.change(p.x - start.x, p.y) }
       case .ended, .cancelled, .failed:
-        let empty = !editingBar && gesture === hold && hypot(p.x - start.x, p.y - start.y) < 6
+        let empty = !editingTask && gesture === hold && hypot(p.x - start.x, p.y - start.y) < 6
         model.finish(empty ? start : nil, gesture.state != .ended)
-        editingBar = false
+        editingTask = false
       default: break
       }
     }

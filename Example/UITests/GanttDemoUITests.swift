@@ -56,3 +56,59 @@ final class GanttDemoUITests: XCTestCase {
     XCTAssertTrue(task.waitForExistence(timeout: 4))
   }
 }
+
+extension GanttDemoUITests {
+  @MainActor func testReorderFromNameColumn() {
+    let app = XCUIApplication()
+    app.launch()
+    let research = app.buttons["ganttName-Research"]
+    let wireframes = app.buttons["ganttName-Wireframes"]
+    let bar = app.buttons["ganttBar-Research"]
+    guard research.waitForExistence(timeout: 10) else {
+      XCTFail("Missing task name")
+      return
+    }
+    let original = bar.frame
+    let handle = CGVector(dx: 0.28, dy: 0.5)
+    research.coordinate(withNormalizedOffset: handle).press(
+      forDuration: 0.6,
+      thenDragTo: wireframes.coordinate(withNormalizedOffset: CGVector(dx: 0.28, dy: 0.8)),
+      withVelocity: 170, thenHoldForDuration: 0.2)
+    XCTAssertGreaterThan(research.frame.midY, wireframes.frame.midY)
+    XCTAssertEqual(bar.frame.midY, research.frame.midY, accuracy: 2)
+    XCTAssertEqual(bar.frame.minX, original.minX, accuracy: 2)
+    XCTAssertEqual(bar.frame.width, original.width, accuracy: 2)
+    XCTAssertFalse(app.textFields.firstMatch.exists)
+
+    let api = app.buttons["ganttName-API"]
+    research.coordinate(withNormalizedOffset: handle).press(
+      forDuration: 0.6,
+      thenDragTo: api.coordinate(withNormalizedOffset: CGVector(dx: 0.28, dy: 0.8)),
+      withVelocity: 220, thenHoldForDuration: 0.2)
+    XCTAssertGreaterThan(research.frame.midY, api.frame.midY)
+    XCTAssertLessThan(research.frame.midY, app.buttons["ganttName-Sign in"].frame.midY)
+    XCTAssertEqual(bar.frame.minX, original.minX, accuracy: 2)
+    research.tap()
+    XCTAssertTrue(app.textFields.firstMatch.waitForExistence(timeout: 5))
+    XCTAssertEqual(app.textFields.firstMatch.value as? String, "Research")
+  }
+}
+
+extension GanttDemoUITests {
+  @MainActor func testReorderScrollsToLaterTasks() {
+    let app = XCUIApplication()
+    app.launch()
+    let name = app.buttons["ganttName-Research"]
+    guard name.waitForExistence(timeout: 10) else {
+      XCTFail("Missing task name")
+      return
+    }
+    let start = name.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5))
+    let edge = app.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.9))
+    start.press(forDuration: 0.6, thenDragTo: edge, withVelocity: 420, thenHoldForDuration: 1.1)
+    let testing = app.buttons["ganttName-Unit tests"]
+    XCTAssertTrue(testing.waitForExistence(timeout: 4))
+    XCTAssertGreaterThan(name.frame.midY, testing.frame.midY)
+    XCTAssertTrue(name.isHittable)
+  }
+}

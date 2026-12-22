@@ -11,6 +11,7 @@ private struct Item: Identifiable {
   var name: String
   var start: Date
   var end: Date
+  var predecessor: String?
   var progress: Double = 0
   var phase: String = "Backlog"
 }
@@ -29,6 +30,7 @@ private func sample() -> [Item] {
       result.append(
         Item(
           name: title, start: day(start - 2), end: day(start),
+          predecessor: j == 3 ? result[result.count - 3].id : nil,
           progress: max(0, 1 - Double(start) / 3), phase: phase.0))
     }
   }
@@ -55,17 +57,34 @@ private struct Plan: View {
       let progress = tasks.map(\.progress).reduce(0, +) / Double(tasks.count)
       result.append(
         GanttRow(id: phase, name: phase, kind: .group(start...end), completion: progress))
-      for (index, item) in tasks.enumerated() {
+      for item in tasks {
         result.append(
           GanttRow(
             id: item.id, name: item.name, kind: .task(item.start...item.end),
             depth: 1, completion: item.progress,
-            predecessor: index == 3 ? tasks[0].id : nil))
+            predecessor: item.predecessor))
       }
     }
     result.append(
       GanttRow(id: "finish", name: "Release", kind: .milestone(items.map(\.end).max() ?? day(0))))
     return result
+  }
+
+  private func reorder(_ id: String, _ placement: GanttTaskPlacement) {
+    let anchor: String
+    let after: Bool
+    switch placement {
+    case .before(let target): (anchor, after) = (target, false)
+    case .after(let target): (anchor, after) = (target, true)
+    }
+    guard id != anchor, let source = items.firstIndex(where: { $0.id == id }),
+      let target = items.firstIndex(where: { $0.id == anchor })
+    else { return }
+    var updated = items
+    var task = updated.remove(at: source)
+    task.phase = items[target].phase
+    updated.insert(task, at: target - (source < target ? 1 : 0) + (after ? 1 : 0))
+    items = updated
   }
 
   private func add(_ date: Date) {
@@ -85,6 +104,7 @@ private struct Plan: View {
           items[index].end = range.upperBound
         }
       )
+      .onTaskReorder(reorder)
       .navigationTitle("SwiftGantt")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
@@ -100,7 +120,7 @@ private struct Plan: View {
         Button("Зрозуміло") {}
       } message: {
         Text(
-          "Торкніться назви, щоб змінити дати й прогрес. Утримуйте синю смугу та перетягніть її. Щоб змінити тривалість, торкніться смуги й потягніть за край.\n\nУтримуйте вільну клітинку, щоб додати завдання. Зведіть або розведіть два пальці для зміни масштабу. Зміни діють до перезапуску демо."
+          "Затисніть назву зліва й перетягніть її на нове місце або в іншу групу. Торкніться назви, щоб змінити дати й прогрес. Утримуйте синю смугу та перетягніть її. Щоб змінити тривалість, торкніться смуги й потягніть за край.\n\nУтримуйте вільну клітинку, щоб додати завдання. Зведіть або розведіть два пальці для зміни масштабу. Зміни діють до перезапуску демо."
         )
       }
       .sheet(item: $editing) { item in

@@ -78,7 +78,8 @@ Clone this repository and open [GanttDemo.xcodeproj](Example/GanttDemo.xcodeproj
 | Action | Gesture |
 | --- | --- |
 | Edit dates or progress | Tap a task name |
-| Move a task | Hold the blue bar and drag horizontally |
+| Reorder tasks | Hold the task name on the left and drag the entire row up or down. Pause near the top or bottom to scroll |
+| Reschedule a task | Hold the blue bar and drag horizontally |
 | Resize | Tap a bar, then drag a handle |
 | Create a task | Hold an empty date cell or tap the top plus button |
 | Collapse or expand | Tap the triangle beside a group |
@@ -87,6 +88,29 @@ Clone this repository and open [GanttDemo.xcodeproj](Example/GanttDemo.xcodeproj
 | Reset the view | Tap **Fit** |
 
 The demo follows a mobile app from design through rollout. Editor controls and gesture help are in Ukrainian. It keeps changes in memory until you restart it.
+
+## Reordering tasks
+
+[Watch a full row move within and between groups (MP4)](Media/TaskReorder.mp4)
+
+Attach `.onTaskReorder` directly to `GanttChart` to let people drag tasks by name. The row follows the finger, including the date and task bar. The callback receives the moved ID and a position relative to another task. Apply that change to your own data. A flat list can use the following approach.
+
+```swift
+GanttChart(rows: rows)
+  .onTaskReorder { id, placement in
+    guard let source = rows.firstIndex(where: { $0.id == id }) else { return }
+    let anchor: String
+    let after: Bool
+    switch placement {
+    case .before(let other): (anchor, after) = (other, false)
+    case .after(let other): (anchor, after) = (other, true)
+    }
+    guard let target = rows.firstIndex(where: { $0.id == anchor }) else { return }
+    rows.move(fromOffsets: IndexSet(integer: source), toOffset: target + (after ? 1 : 0))
+  }
+```
+
+For grouped schedules, assign the moved task to the destination task's group and recompute the group summaries. See the [demo implementation](Example/App/Demo.swift). Reordering leaves dates and dependency IDs unchanged. Group headers and milestones stay fixed.
 
 ## Data and interaction
 
